@@ -116,7 +116,7 @@ select {
   font-weight: 600;
 }
 .brand small {
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 2px;
   color: #7c8476;
   display: block;
@@ -168,7 +168,7 @@ select {
   margin-bottom: 12px;
 }
 .history-label span {
-  font-size: 9px;
+  font-size: 11px;
   opacity: 0.8;
 }
 .history {
@@ -234,11 +234,11 @@ select {
 }
 .version {
   margin-left: auto;
-  font-size: 10px;
+  font-size: 11px;
   color: #9aa28f;
 }
 .sidebar-note {
-  font-size: 10px;
+  font-size: 11px;
   color: #929a88;
   line-height: 1.9;
   margin: 10px 8px 0;
@@ -298,7 +298,7 @@ select {
   padding: 50px 42px 30px;
 }
 .eyebrow {
-  font-size: 9px;
+  font-size: 11px;
   color: #8a957c;
   letter-spacing: 2.2px;
   display: flex;
@@ -365,7 +365,7 @@ select {
   color: #fffdec;
 }
 .hero-card-caption span {
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.5px;
   display: block;
   white-space: nowrap;
@@ -396,7 +396,7 @@ select {
   margin-bottom: 12px;
 }
 .starter-title span {
-  font-size: 9px;
+  font-size: 11px;
   color: #a0a590;
 }
 .suggestions {
@@ -473,7 +473,7 @@ select {
   justify-content: space-between;
 }
 .composer-bottom > span {
-  font-size: 9px;
+  font-size: 11px;
   color: #9aa28b;
   display: flex;
   align-items: center;
@@ -494,7 +494,7 @@ select {
 .composer-note {
   text-align: center;
   color: #aaae9c;
-  font-size: 9px;
+  font-size: 11px;
   margin-top: 10px;
   line-height: 1.6;
 }
@@ -549,7 +549,7 @@ select {
   letter-spacing: 2px;
 }
 .book-illustration small {
-  font-size: 7px;
+  font-size: 11px;
   letter-spacing: 2px;
   margin-top: 8px;
   color: #8e9c80;
@@ -575,7 +575,7 @@ select {
   display: flex;
   flex-direction: column;
   gap: 15px;
-  font-size: 10px;
+  font-size: 11px;
   color: #8b987c;
 }
 .source-principles span {
@@ -600,7 +600,7 @@ select {
 }
 .evidence-footnote {
   border-top: 1px solid #e6e9dc;
-  font-size: 9px;
+  font-size: 11px;
   color: #a5ad98;
   padding: 17px 22px;
   flex-shrink: 0;
@@ -631,7 +631,7 @@ select {
   right: 15%;
 }
 .evidence-tabs span {
-  font-size: 10px;
+  font-size: 11px;
   margin-left: 3px;
   opacity: 0.7;
 }
@@ -648,7 +648,7 @@ select {
   margin-bottom: 23px;
 }
 .source-kicker {
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.5px;
   color: #899876;
   display: flex;
@@ -679,7 +679,7 @@ select {
   flex-shrink: 0;
 }
 .page-label {
-  font-size: 10px;
+  font-size: 11px;
   color: #8e9e7d;
   padding: 8px 10px;
   background: #edf1e5;
@@ -697,7 +697,7 @@ select {
 }
 .source-footer {
   border-top: 1px solid #e1e7d8;
-  font-size: 9px;
+  font-size: 11px;
   color: #a0aa93;
   line-height: 1.9;
   margin: 24px 0 10px;
@@ -743,7 +743,7 @@ select {
   color: #596e4e;
 }
 .item-list span {
-  font-size: 10px;
+  font-size: 11px;
 }
 .image-strip {
   display: grid;
@@ -776,7 +776,7 @@ select {
   background: #e6eddc;
 }
 .image-credit {
-  font-size: 9px;
+  font-size: 11px;
   color: #a4ae98;
   margin-top: 12px;
   line-height: 1.8;
@@ -825,7 +825,7 @@ select {
   color: #46623d;
 }
 .assistant-heading > span:last-child {
-  font-size: 9px;
+  font-size: 11px;
   color: #a5af98;
   letter-spacing: 0.5px;
   margin-left: 4px;
@@ -893,7 +893,7 @@ select {
   border-radius: 5px;
   background: #21351bd9;
   color: white;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.6;
 }
 .answer-images figcaption {
@@ -905,7 +905,7 @@ select {
 .answer-images figcaption small {
   display: block;
   margin-top: 2px;
-  font-size: 10px;
+  font-size: 11px;
 }
 @media (max-width: 540px) {
   .answer-images {
@@ -929,7 +929,7 @@ select {
   color: #6d8359;
   border: 1px solid #dce4d0;
   font:
-    9px Arial,
+    11px Arial,
     sans-serif;
   min-width: 18px;
   height: 17px;
@@ -940,7 +940,7 @@ select {
   background: #d8e3ca;
 }
 .answer-notice {
-  font-size: 10px;
+  font-size: 11px;
   color: #939f85;
   line-height: 1.8;
   margin: 12px 0;
@@ -953,7 +953,7 @@ select {
   border-radius: 6px;
   background: #f4f6ee;
   color: #7f916c;
-  font-size: 10px;
+  font-size: 11px;
   padding: 8px 10px;
 }
 .source-summary:hover {
@@ -976,7 +976,7 @@ select {
   color: #5d7c4e;
 }
 .answer-actions span {
-  font-size: 9px;
+  font-size: 11px;
 }
 .list-claim {
   padding-left: 26px;
@@ -1068,12 +1068,12 @@ select {
 }
 .modal-heading h2 span {
   font-family: -apple-system, sans-serif;
-  font-size: 10px;
+  font-size: 11px;
   color: #9daa8c;
   margin-left: 10px;
 }
 .modal-heading .eyebrow {
-  font-size: 9px;
+  font-size: 11px;
   margin-bottom: 10px;
   letter-spacing: 2px;
 }
@@ -1141,7 +1141,7 @@ select {
   flex: 1;
 }
 .catalog-card span {
-  font-size: 9px;
+  font-size: 11px;
   color: #9aaa89;
 }
 .catalog-card h3 {
@@ -1152,7 +1152,7 @@ select {
   margin: 7px 0;
 }
 .catalog-card p {
-  font-size: 10px;
+  font-size: 11px;
   color: #93a17e;
   white-space: nowrap;
   overflow: hidden;
@@ -1410,7 +1410,7 @@ select {
     line-height: 1.5;
   }
   .eyebrow {
-    font-size: 8px;
+    font-size: 11px;
     letter-spacing: 1.9px;
   }
   .intro {
@@ -1435,7 +1435,7 @@ select {
     bottom: 12px;
   }
   .hero-card-caption span {
-    font-size: 8px;
+    font-size: 11px;
   }
   .hero-card-caption strong {
     font-size: 13px;
@@ -1450,7 +1450,7 @@ select {
     font-size: 11px;
   }
   .starter-title span {
-    font-size: 8px;
+    font-size: 11px;
   }
   .suggestions button {
     font-size: 11px;
@@ -1472,11 +1472,11 @@ select {
     font-size: 12px;
   }
   .composer-note {
-    font-size: 8px;
+    font-size: 11px;
     margin-top: 9px;
   }
   .composer-bottom > span {
-    font-size: 8px;
+    font-size: 11px;
   }
 
   .messages {
@@ -1643,5 +1643,127 @@ html[lang="en"] .history-label {
   .followup-chips button {
     width: 100%;
     justify-content: space-between;
+  }
+}
+
+/* Phone readability and touch targets (WeChat web-view). Later rules win. */
+@media (max-width: 760px) {
+  .topbar-title,
+  .intro,
+  .starter-title,
+  .suggestions button,
+  .toast,
+  .catalog-filters select,
+  .history-item button,
+  .history-label,
+  .sidebar-bottom,
+  .sidebar-note,
+  .composer-note,
+  .composer-bottom > span,
+  .source-summary,
+  .answer-actions span {
+    font-size: 13px;
+  }
+  .eyebrow,
+  .starter-title span,
+  .hero-card-caption span,
+  .history-label span,
+  .sidebar-bottom .version,
+  .brand small,
+  .suggestion-index,
+  .catalog-nav .count,
+  .book-illustration small,
+  .evidence-empty p,
+  .source-principles span,
+  .evidence-empty > .text-button,
+  .evidence-footnote {
+    font-size: 12px;
+  }
+  .topbar-title {
+    white-space: nowrap;
+    min-width: 0;
+  }
+  .topbar-title .subtle,
+  .topbar-title .slash {
+    display: none;
+  }
+  .language-toggle {
+    padding: 2px;
+  }
+  .composer textarea::placeholder,
+  .search-field input {
+    font-size: 16px;
+  }
+  .icon-button,
+  .send,
+  .language-toggle button,
+  .answer-actions button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .send {
+    border-radius: 12px;
+  }
+  .language-toggle button {
+    min-height: 40px;
+    padding: 0 12px;
+  }
+  .delete-chat {
+    min-width: 44px;
+    min-height: 44px;
+    display: grid;
+    place-items: center;
+  }
+  .history-item > button:first-child {
+    min-height: 44px;
+  }
+  .text-button {
+    min-height: 44px;
+  }
+  .citation {
+    font-size: 12px;
+    min-width: 28px;
+    height: 26px;
+    padding: 2px 6px;
+  }
+
+  /* Hero cards: swipeable row with room for full captions. */
+  .hero-cards {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 10px;
+    margin-left: -23px;
+    margin-right: -23px;
+    padding: 0 23px 4px;
+    scrollbar-width: none;
+  }
+  .hero-cards::-webkit-scrollbar {
+    display: none;
+  }
+  .hero-card {
+    flex: 0 0 72%;
+    height: 190px;
+    scroll-snap-align: start;
+    scroll-margin-left: 23px;
+  }
+  .hero-card-caption span {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  html[lang="en"] .hero-card-caption strong {
+    font-size: 15px;
+    -webkit-line-clamp: 3;
+  }
+  .hero-card-caption strong,
+  html[lang="en"] .hero-card-caption strong {
+    font-size: 17px;
+    min-height: 0;
+    padding-right: 24px;
+  }
+  .hero-card-caption svg {
+    display: block;
   }
 }

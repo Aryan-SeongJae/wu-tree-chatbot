@@ -122,6 +122,7 @@ const english: Record<string, string> = {
   "核对古树身份、年代与传说": "Checking tree identities, dates and legends",
   查看中文原文: "View Chinese original",
   继续探索: "Explore further",
+  扎根吴中的故事: "STORIES ROOTED IN WUZHONG",
 };
 
 export function translate(lang: Language, text: string): string {
