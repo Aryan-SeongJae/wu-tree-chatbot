@@ -23,6 +23,13 @@ async function checkReading(width, height, reducedMotion) {
     const paper = page.locator('#source-panel');
     const passage = paper.locator('.original-text').first();
     const composer = page.locator('.composer textarea');
+    const expectBlankChat = async () => {
+      await expect(composer).toBeEnabled();
+      await expect(composer).toHaveValue('');
+      await expect(page.locator('.chat-scroll')).toHaveText('');
+      await expect(paper).toHaveCount(0);
+      await expect(page.locator('[aria-controls="source-panel"]')).toHaveCount(0);
+    };
 
     await page.goto(url);
     const intro = page.locator('dialog.opening');
@@ -99,7 +106,35 @@ async function checkReading(width, height, reducedMotion) {
     await page.locator('.citation').first().click();
     await expect(paper.locator('.page-label')).toHaveText('《树碑立传》第76页');
 
-    await page.locator('.topbar').getByRole('button', { name: '开启新的对话' }).click();
+    const automaticRequests = [];
+    const trackRequest = request => {
+      const path = new URL(request.url()).pathname;
+      if (path.includes('/api/entries/') || (path.endsWith('/api/conversations') && request.method() === 'POST'))
+        automaticRequests.push(path);
+    };
+    page.on('request', trackRequest);
+    await composer.fill('上一段对话的草稿');
+    if (phone) await button('打开对话导航').click();
+    const toolbarOrDrawer = page.locator(phone ? '.sidebar' : '.topbar');
+    await toolbarOrDrawer.getByRole('button', { name: '开启新的对话' }).click();
+    await expectBlankChat();
+    await expect(composer).toBeFocused();
+    if (!phone) expect((await main.boundingBox()).width).toBeGreaterThan(initialWidth);
+    await button('EN').click();
+    await expectBlankChat();
+    await page.reload();
+    await expect(caption).toHaveText('Chinese Juniper');
+    await expectBlankChat();
+    await button('Next tree').click();
+    await expect(caption).toHaveText('Chinese Photinia');
+    await expectBlankChat();
+    expect(automaticRequests).toEqual([]);
+    page.off('request', trackRequest);
+    await page.locator('.showcase-story').click();
+    await expect(paper.locator('.page-label')).toHaveText('Book of Ancient Trees, p. 94');
+    await button('Back to chat').click();
+    await expectBlankChat();
+    await button('中').click();
     await button('打开对话导航').click();
     const history = page.getByRole('dialog', { name: '历史对话' });
     await expect(history).toBeVisible();
@@ -108,6 +143,7 @@ async function checkReading(width, height, reducedMotion) {
     await history.locator('.history-item > button').filter({ hasText: '正常完成' }).click();
     await expect(history).toHaveCount(0);
     await expect(page.locator('.user-bubble')).toHaveText('正常完成');
+    await expect(paper.locator('.page-label')).toHaveText('《树碑立传》第76页');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     console.log('阅读、照片切换、原文与对话历史通过', width);
   } finally {

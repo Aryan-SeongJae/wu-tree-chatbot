@@ -16,6 +16,9 @@
 .app-shell.source-folded {
   --source-width: 46px;
 }
+.app-shell.without-sources {
+  --source-width: 0px;
+}
 .topbar {
   grid-area: head;
   height: 64px;

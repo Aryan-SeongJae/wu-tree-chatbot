@@ -44,10 +44,12 @@ type EntryDetail = { card: CatalogCard; sources: Source[] };
 type Catalog = { entries: CatalogCard[]; species: string[] };
 type OpenEntry = {
   no: number;
-  view: "source" | "story" | "card";
+  view: "story" | "card";
   item?: number;
 };
-const initialEntry: OpenEntry = { no: firstTree, view: "story" };
+const landingStory: OpenEntry = { no: firstTree, view: "story" };
+// A missing key opens the landing page. An empty value resumes an unsent chat.
+const conversationStorageKey = "tree-chat-id";
 
 const suggestionsZh = [
   "三官殿的龙柏有多少岁？",
@@ -112,6 +114,9 @@ function App() {
   }, [lang]);
   const [session, setSession] = useState<Session | null>(null),
     [boot, setBoot] = useState(true);
+  const [onLandingPage, setOnLandingPage] = useState(
+    () => localStorage.getItem(conversationStorageKey) === null,
+  );
   const [conversations, setConversations] = useState<Conversation[]>([]),
     [cid, setCid] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]),
@@ -134,7 +139,9 @@ function App() {
   const [answerSources, setAnswerSources] = useState<Source[]>([]),
     [answerCards, setAnswerCards] = useState<Card[]>([]),
     [selected, setSelected] = useState<string | null>(null);
-  const [entry, setEntry] = useState<OpenEntry | null>(initialEntry),
+  const [entry, setEntry] = useState<OpenEntry | null>(
+      onLandingPage ? landingStory : null,
+    ),
     [entryDetail, setEntryDetail] = useState<EntryDetail | null>(null);
   const entryNo = entry?.no ?? null;
   const compact = useMediaQuery("(max-width: 860px)");
@@ -208,6 +215,10 @@ function App() {
   };
   const refreshConversations = async () =>
     setConversations(await api<Conversation[]>("/conversations"));
+  const rememberConversation = (id: string | null) => {
+    localStorage.setItem(conversationStorageKey, id ?? "");
+    setOnLandingPage(false);
+  };
   const loadConversation = async (id: string) => {
     if (busyRef.current) return;
     const version = ++sendVersion.current;
@@ -216,7 +227,7 @@ function App() {
     try {
       const items = await api<Message[]>(`/conversations/${id}/messages`);
       if (active.current !== id || sendVersion.current !== version) return;
-      localStorage.setItem("tree-chat-id", id);
+      rememberConversation(id);
       setMessages(items);
       setSidebarOpen(false);
       selectResult(
@@ -230,7 +241,7 @@ function App() {
     } catch (e) {
       if (active.current !== id || sendVersion.current !== version) return;
       error(e);
-      localStorage.removeItem("tree-chat-id");
+      localStorage.removeItem(conversationStorageKey);
     }
   };
   const initialize = async () => {
@@ -240,7 +251,7 @@ function App() {
       if (s.authenticated) {
         const history = await api<Conversation[]>("/conversations");
         setConversations(history);
-        const saved = localStorage.getItem("tree-chat-id");
+        const saved = localStorage.getItem(conversationStorageKey);
         if (saved && history.some((c) => c.id === saved))
           await loadConversation(saved);
       }
@@ -411,12 +422,12 @@ function App() {
     setCid(null);
     setMessages([]);
     selectResult();
-    setEntry({ no: firstTree, view: "source" });
     setTab("sources");
     setDraft("");
+    setNotice("");
     setSidebarOpen(false);
-    localStorage.removeItem("tree-chat-id");
-    textarea.current?.focus();
+    rememberConversation(null);
+    requestAnimationFrame(() => textarea.current?.focus());
   };
   const send = async (input: Draft = draft) => {
     const question = draftInLanguage(input, lang, catalog).trim();
@@ -453,7 +464,7 @@ function App() {
         id = c.id;
         active.current = id;
         setCid(id);
-        localStorage.setItem("tree-chat-id", id);
+        rememberConversation(id);
       }
       setMessages((previous) => [
         ...previous,
@@ -611,7 +622,6 @@ function App() {
       .reverse()
       .find((m) => m.role === "assistant")?.result;
     selectResult(latest);
-    if (!messages.length) setEntry({ no: firstTree, view: "source" });
     textarea.current?.focus();
   };
   const openRandomTree = () => {
@@ -786,7 +796,14 @@ function App() {
     );
 
   const modalOpen = sidebarOpen || catalogOpen || !!feedback || !!zoom;
-  const paperPanel = (
+  const hasSourcePanel =
+    onLandingPage || entry !== null || sources.length > 0 || cards.length > 0;
+  const sourceLayout = !hasSourcePanel
+    ? " without-sources"
+    : evidenceOpen
+      ? ""
+      : " source-folded";
+  const paperPanel = hasSourcePanel && (
     <aside
       className="evidence"
       id="source-panel"
@@ -971,7 +988,7 @@ function App() {
   const readingCard = entry?.view === "story" ? cards[0] : undefined;
   return (
     <div
-      className={`app-shell${galleryOpen ? "" : " gallery-folded"}${evidenceOpen ? "" : " source-folded"}`}
+      className={`app-shell${galleryOpen ? "" : " gallery-folded"}${sourceLayout}`}
     >
       <header className="topbar" inert={modalOpen}>
         <div className="topbar-title">
@@ -1027,7 +1044,7 @@ function App() {
               EN
             </button>
           </div>
-          {compact && (
+          {compact && hasSourcePanel && (
             <button
               className="icon-button evidence-toggle"
               aria-label={t("打开原文出处")}
@@ -1201,7 +1218,7 @@ function App() {
                 </p>
               )}
             </section>
-          ) : !messages.length ? (
+          ) : onLandingPage && !messages.length ? (
             <section className="welcome">
               <div className="eyebrow">
                 <span />
@@ -1522,7 +1539,7 @@ function App() {
       </main>
 
       {!compact && paperPanel}
-      {!compact && !evidenceOpen && (
+      {!compact && hasSourcePanel && !evidenceOpen && (
         <button
           className="source-bookmark"
           aria-controls="source-panel"
