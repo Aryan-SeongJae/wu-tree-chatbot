@@ -23,14 +23,27 @@ async function checkReading(width, height, reducedMotion) {
     const paper = page.locator('#source-panel');
     const passage = paper.locator('.original-text').first();
     const composer = page.locator('.composer textarea');
-    const expectBlankChat = async () => {
+    const welcome = page.locator('.welcome');
+    const expectWelcome = async (lang = 'zh') => {
       await expect(composer).toBeEnabled();
       await expect(composer).toHaveValue('');
-      await expect(page.locator('.chat-scroll')).toHaveText('');
-      await expect(paper).toHaveCount(0);
-      await expect(page.locator('[aria-controls="source-panel"]')).toHaveCount(0);
+      await expect(welcome.locator('h1')).toHaveText(lang === 'en'
+        ? /^A tree,\s*a story of Wuzhong\.$/ : /^一棵树，\s*一段吴中往事。$/);
+      await expect(welcome.locator('.suggestions button')).toHaveCount(3);
+      await expect(button(lang === 'en' ? 'Discover a random tree' : '随机探索一棵树')).toBeVisible();
+      await expect(paper.locator('.evidence-empty h2')).toHaveText(lang === 'en'
+        ? 'A passage. A source.' : '一页原文，一份依据。');
+      await expect(paper).toBeVisible();
+      await expect(paper.locator('.source-detail, .tree-detail, .evidence-tabs')).toHaveCount(0);
+    };
+    const automaticRequests = [];
+    const trackRequest = request => {
+      const path = new URL(request.url()).pathname;
+      if (path.includes('/api/entries/') || (path.endsWith('/api/conversations') && request.method() === 'POST'))
+        automaticRequests.push(path);
     };
 
+    page.on('request', trackRequest);
     await page.goto(url);
     const intro = page.locator('dialog.opening');
     if (!phone) {
@@ -39,6 +52,10 @@ async function checkReading(width, height, reducedMotion) {
       await page.reload();
     }
     await expect(intro).toHaveCount(0);
+    await expectWelcome();
+    expect(automaticRequests).toEqual([]);
+    page.off('request', trackRequest);
+    await page.locator('.showcase-story').click();
     await expect(title).toHaveText('清奇古怪');
     await expect(caption).toHaveText('圆柏');
     await expect(paper).toBeVisible();
@@ -106,34 +123,37 @@ async function checkReading(width, height, reducedMotion) {
     await page.locator('.citation').first().click();
     await expect(paper.locator('.page-label')).toHaveText('《树碑立传》第76页');
 
-    const automaticRequests = [];
-    const trackRequest = request => {
-      const path = new URL(request.url()).pathname;
-      if (path.includes('/api/entries/') || (path.endsWith('/api/conversations') && request.method() === 'POST'))
-        automaticRequests.push(path);
-    };
     page.on('request', trackRequest);
     await composer.fill('上一段对话的草稿');
     if (phone) await button('打开对话导航').click();
     const toolbarOrDrawer = page.locator(phone ? '.sidebar' : '.topbar');
     await toolbarOrDrawer.getByRole('button', { name: '开启新的对话' }).click();
-    await expectBlankChat();
+    await expectWelcome();
     await expect(composer).toBeFocused();
-    if (!phone) expect((await main.boundingBox()).width).toBeGreaterThan(initialWidth);
     await button('EN').click();
-    await expectBlankChat();
+    await expectWelcome('en');
     await page.reload();
     await expect(caption).toHaveText('Chinese Juniper');
-    await expectBlankChat();
+    await expectWelcome('en');
     await button('Next tree').click();
     await expect(caption).toHaveText('Chinese Photinia');
-    await expectBlankChat();
+    await expectWelcome('en');
     expect(automaticRequests).toEqual([]);
     page.off('request', trackRequest);
     await page.locator('.showcase-story').click();
     await expect(paper.locator('.page-label')).toHaveText('Book of Ancient Trees, p. 94');
     await button('Back to chat').click();
-    await expectBlankChat();
+    await expectWelcome('en');
+    await button('Discover a random tree').click();
+    await expect(paper.locator('.tree-detail h2')).toBeVisible();
+    await expect(paper.locator('.evidence-empty')).toHaveCount(0);
+    await page.locator('.topbar').getByRole('button', { name: 'New conversation' }).click();
+    await expectWelcome('en');
+    await welcome.locator('.suggestions button').first().click();
+    await expect(page.locator('.user-bubble')).toHaveText('How old is the Dragon Juniper at Sanguan Hall?');
+    await expect(page.locator('.answer-body')).toContainText('1,500');
+    await expect(paper.locator('.page-label')).toHaveText('Book of Ancient Trees, p. 76');
+    await expect(composer).toBeEnabled();
     await button('中').click();
     await button('打开对话导航').click();
     const history = page.getByRole('dialog', { name: '历史对话' });

@@ -47,8 +47,6 @@ type OpenEntry = {
   view: "story" | "card";
   item?: number;
 };
-const landingStory: OpenEntry = { no: firstTree, view: "story" };
-// A missing key opens the landing page. An empty value resumes an unsent chat.
 const conversationStorageKey = "tree-chat-id";
 
 const suggestionsZh = [
@@ -114,9 +112,6 @@ function App() {
   }, [lang]);
   const [session, setSession] = useState<Session | null>(null),
     [boot, setBoot] = useState(true);
-  const [onLandingPage, setOnLandingPage] = useState(
-    () => localStorage.getItem(conversationStorageKey) === null,
-  );
   const [conversations, setConversations] = useState<Conversation[]>([]),
     [cid, setCid] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]),
@@ -139,9 +134,7 @@ function App() {
   const [answerSources, setAnswerSources] = useState<Source[]>([]),
     [answerCards, setAnswerCards] = useState<Card[]>([]),
     [selected, setSelected] = useState<string | null>(null);
-  const [entry, setEntry] = useState<OpenEntry | null>(
-      onLandingPage ? landingStory : null,
-    ),
+  const [entry, setEntry] = useState<OpenEntry | null>(null),
     [entryDetail, setEntryDetail] = useState<EntryDetail | null>(null);
   const entryNo = entry?.no ?? null;
   const compact = useMediaQuery("(max-width: 860px)");
@@ -215,10 +208,6 @@ function App() {
   };
   const refreshConversations = async () =>
     setConversations(await api<Conversation[]>("/conversations"));
-  const rememberConversation = (id: string | null) => {
-    localStorage.setItem(conversationStorageKey, id ?? "");
-    setOnLandingPage(false);
-  };
   const loadConversation = async (id: string) => {
     if (busyRef.current) return;
     const version = ++sendVersion.current;
@@ -227,7 +216,7 @@ function App() {
     try {
       const items = await api<Message[]>(`/conversations/${id}/messages`);
       if (active.current !== id || sendVersion.current !== version) return;
-      rememberConversation(id);
+      localStorage.setItem(conversationStorageKey, id);
       setMessages(items);
       setSidebarOpen(false);
       selectResult(
@@ -426,7 +415,7 @@ function App() {
     setDraft("");
     setNotice("");
     setSidebarOpen(false);
-    rememberConversation(null);
+    localStorage.removeItem(conversationStorageKey);
     requestAnimationFrame(() => textarea.current?.focus());
   };
   const send = async (input: Draft = draft) => {
@@ -464,7 +453,7 @@ function App() {
         id = c.id;
         active.current = id;
         setCid(id);
-        rememberConversation(id);
+        localStorage.setItem(conversationStorageKey, id);
       }
       setMessages((previous) => [
         ...previous,
@@ -796,14 +785,7 @@ function App() {
     );
 
   const modalOpen = sidebarOpen || catalogOpen || !!feedback || !!zoom;
-  const hasSourcePanel =
-    onLandingPage || entry !== null || sources.length > 0 || cards.length > 0;
-  const sourceLayout = !hasSourcePanel
-    ? " without-sources"
-    : evidenceOpen
-      ? ""
-      : " source-folded";
-  const paperPanel = hasSourcePanel && (
+  const paperPanel = (
     <aside
       className="evidence"
       id="source-panel"
@@ -988,7 +970,7 @@ function App() {
   const readingCard = entry?.view === "story" ? cards[0] : undefined;
   return (
     <div
-      className={`app-shell${galleryOpen ? "" : " gallery-folded"}${sourceLayout}`}
+      className={`app-shell${galleryOpen ? "" : " gallery-folded"}${evidenceOpen ? "" : " source-folded"}`}
     >
       <header className="topbar" inert={modalOpen}>
         <div className="topbar-title">
@@ -1044,7 +1026,7 @@ function App() {
               EN
             </button>
           </div>
-          {compact && hasSourcePanel && (
+          {compact && (
             <button
               className="icon-button evidence-toggle"
               aria-label={t("打开原文出处")}
@@ -1218,7 +1200,7 @@ function App() {
                 </p>
               )}
             </section>
-          ) : onLandingPage && !messages.length ? (
+          ) : !messages.length && !busy ? (
             <section className="welcome">
               <div className="eyebrow">
                 <span />
@@ -1231,6 +1213,7 @@ function App() {
               </h1>
               <p className="intro">
                 {t("从山间古寺到寻常巷陌，")}
+                {lang === "en" && " "}
                 <br className="mobile-only" />
                 {t("循着书中记载，听见古树的回声。")}
               </p>
@@ -1539,7 +1522,7 @@ function App() {
       </main>
 
       {!compact && paperPanel}
-      {!compact && hasSourcePanel && !evidenceOpen && (
+      {!compact && !evidenceOpen && (
         <button
           className="source-bookmark"
           aria-controls="source-panel"

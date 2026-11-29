@@ -23,12 +23,11 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   page.on('request', request => { if (!request.url().startsWith(baseURL) && !request.url().startsWith('data:')) external.push(request.url()); });
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: '清奇古怪' })).toBeVisible();
+  await expect(page.locator('.welcome h1')).toHaveText(/^一棵树，\s*一段吴中往事。$/);
   await expect(page.locator('.showcase-story')).toHaveCount(1);
   await expect(page.locator('.review-badge')).toHaveCount(0);
   await expect(page.locator('body')).not.toContainText('现场核实');
   await page.screenshot({ path: path.join(output, 'desktop.png'), fullPage: true });
-  await page.getByRole('button', {name:'返回问答'}).click();
   await page.getByRole('button', { name: /01 三官殿的龙柏/ }).click();
   await expect(page.locator('.answer-body')).toContainText('1500', { timeout: 60000 });
   await expect(page.getByRole('textbox', { name: '向树语提问' })).toBeEnabled();
@@ -145,9 +144,8 @@ try {
   const phone = await mobile.newPage();
   phone.on('pageerror', error => errors.push(error.message));
   await phone.goto('/');
-  await expect(phone.getByRole('heading', { name: '清奇古怪' })).toBeVisible();
+  await expect(phone.locator('.welcome h1')).toHaveText(/^一棵树，\s*一段吴中往事。$/);
   await phone.screenshot({ path: path.join(output, 'mobile.png'), fullPage: true });
-  await phone.getByRole('button', {name:'返回问答'}).click();
   await phone.getByRole('button', { name: /03 书中哪些树/ }).click();
   await expect(phone.locator('.answer-body')).toContainText('4 项', { timeout: 60000 });
   await expect(phone.locator('.list-claim')).toHaveCount(4);
