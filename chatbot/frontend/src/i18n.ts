@@ -1,6 +1,10 @@
 import type { Language } from "./types";
 
+export const preferredLanguage = (): Language =>
+  localStorage.getItem("tree-chat-lang") === "en" ? "en" : "zh";
+
 const english: Record<string, string> = {
+  跳过开场: "Skip intro",
   "机器翻译 · 尚未审校": "Machine translation · Not yet reviewed",
   "AI 已逐段审校 · 未经人工签审":
     "AI reviewed passage by passage · No human sign-off",

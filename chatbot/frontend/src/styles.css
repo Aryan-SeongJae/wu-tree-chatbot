@@ -158,6 +158,131 @@ select:focus-visible {
 }
 
 /* === Animations === */
+.opening {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  color: #20231d;
+  background: #f6f1e8;
+}
+
+.opening::backdrop {
+  background: transparent;
+}
+
+.opening-art {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: 40% 50%;
+  opacity: 0;
+  mask-image: radial-gradient(
+    ellipse farthest-side at 25% 55%,
+    black 52%,
+    transparent 98%
+  );
+  mask-position: 25% 55%;
+  mask-repeat: no-repeat;
+}
+
+.opening.is-painted .opening-art {
+  animation: opening-ink 1.05s cubic-bezier(0.2, 0.65, 0.25, 1) both;
+}
+
+.opening-signature {
+  position: absolute;
+  z-index: 1;
+  right: 10%;
+  bottom: 23%;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", var(--font-serif);
+  font-size: clamp(54px, 6vw, 104px);
+  line-height: 1.1;
+  opacity: 0;
+}
+
+.opening.is-painted .opening-signature {
+  animation: fadeIn 650ms 350ms ease-out both;
+}
+
+.opening-seal {
+  margin-bottom: 0.3em;
+  padding: 3px 2px;
+  border: 1px solid #9b3d2d;
+  color: #f8f0e4;
+  background: #9b3d2d;
+  box-shadow: inset 0 0 0 1px #e6b5a4;
+  font: 13px/1 var(--font-serif);
+  writing-mode: vertical-rl;
+}
+
+.opening-skip {
+  position: absolute;
+  z-index: 1;
+  right: max(24px, env(safe-area-inset-right));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 12px;
+  border: 1px solid #c5bead;
+  border-radius: 2px;
+  background: #f8f4ebed;
+  font-size: 13px;
+}
+
+.opening.is-painted {
+  animation: opening-leave 600ms 1600ms ease-in-out both;
+}
+
+@keyframes opening-ink {
+  from {
+    opacity: 0;
+    mask-size: 14% 20%;
+  }
+  to {
+    opacity: 1;
+    mask-size: 340% 340%;
+  }
+}
+
+@keyframes opening-leave {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@media (max-aspect-ratio: 4/5) {
+  .opening-art {
+    height: 82%;
+    object-position: 26% center;
+  }
+  .opening-signature {
+    right: 12%;
+    bottom: 14%;
+  }
+  .opening::after {
+    content: "";
+    position: absolute;
+    inset: 64% 0 17%;
+    background: linear-gradient(transparent, #f6f1e8);
+    pointer-events: none;
+  }
+}
+
 @keyframes fadeUp {
   from {
     opacity: 0;

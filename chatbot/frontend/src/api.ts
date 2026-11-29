@@ -1,8 +1,6 @@
 import type { Language } from "./types";
-import { translate } from "./i18n";
-const uiLang = (): Language =>
-  localStorage.getItem("tree-chat-lang") === "en" ? "en" : "zh";
-const t = (text: string) => translate(uiLang(), text);
+import { preferredLanguage, translate } from "./i18n";
+const t = (text: string) => translate(preferredLanguage(), text);
 const apiBase = `${import.meta.env.BASE_URL}api`;
 
 export function imageUrl(path?: string): string | undefined {
@@ -25,7 +23,7 @@ export async function api<T>(
     throw new Error(
       typeof data.detail === "string"
         ? data.detail
-        : uiLang() === "en"
+        : preferredLanguage() === "en"
           ? `Request failed (${response.status})`
           : `请求未完成（${response.status}）`,
     );

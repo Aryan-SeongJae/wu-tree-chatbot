@@ -22,7 +22,7 @@ import {
   Square,
 } from "lucide-react";
 import { api, cancelAnswer, imageUrl, streamAnswer } from "./api";
-import { translate } from "./i18n";
+import { preferredLanguage, translate } from "./i18n";
 import type {
   Answer,
   Language,
@@ -55,9 +55,7 @@ const cardLocation = (card: Card) =>
   focusedItem(card)?.location || card.location;
 
 function App() {
-  const [lang, setLang] = useState<Language>(() =>
-    localStorage.getItem("tree-chat-lang") === "en" ? "en" : "zh",
-  );
+  const [lang, setLang] = useState<Language>(preferredLanguage);
   const t = (text: string) => translate(lang, text);
   const suggestions =
     lang === "en"
