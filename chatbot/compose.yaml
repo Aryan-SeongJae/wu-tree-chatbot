@@ -30,7 +30,7 @@ services:
       RERANK_TIMEOUT: ${RERANK_TIMEOUT:-20}
       RERANK_ENRICHMENT: ${RERANK_ENRICHMENT:-off}
       THEME_POOL: ${THEME_POOL:-off}
-      ACCESS_PASSWORD: ${ACCESS_PASSWORD:?Set ACCESS_PASSWORD in .env.server}
+      ACCESS_PASSWORD: ${ACCESS_PASSWORD?Set ACCESS_PASSWORD in .env.server (leave empty for public access)}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       KNOWLEDGE_DIR: /app/data/knowledge
       STATE_DIR: /app/state

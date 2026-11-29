@@ -54,8 +54,12 @@ class Settings(BaseSettings):
         for name in ('knowledge_dir', 'state_dir'):
             p = getattr(self, name)
             setattr(self, name, p if p.is_absolute() else ROOT / p)
-        if self.app_env == 'production' and len(self.access_password.get_secret_value()) < 16:
-            raise ValueError('生产环境必须配置至少 16 位的 ACCESS_PASSWORD')
+        if self.app_env == 'production':
+            if 'access_password' not in self.model_fields_set:
+                raise ValueError('生产环境需显式设置 ACCESS_PASSWORD，公开访问时留空')
+            password = self.access_password.get_secret_value()
+            if password and len(password) < 16:
+                raise ValueError('生产环境的非空 ACCESS_PASSWORD 至少需要 16 位')
         if self.embedding_dimensions not in (256, 512, 768, 1024, 1536, 2048, 2560):
             raise ValueError('Unsupported EMBEDDING_DIMENSIONS')
         if self.embedding_base_url:

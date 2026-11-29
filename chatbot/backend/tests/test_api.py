@@ -60,6 +60,27 @@ def test_password_production_guard_and_cookie(settings):
         assert client.get('/api/catalog').status_code == 200
 
 
+def test_production_public_access_requires_explicit_empty_password(monkeypatch, tmp_path):
+    import pytest
+    monkeypatch.delenv('ACCESS_PASSWORD', raising=False)
+    with pytest.raises(ValueError, match='ACCESS_PASSWORD'):
+        Settings(_env_file=None, app_env='production')
+
+    monkeypatch.setenv('ACCESS_PASSWORD', '')
+    settings = Settings(_env_file=None, app_env='production', state_dir=tmp_path, cookie_secure=True)
+    app = create_app(settings, FakeProvider())
+    with TestClient(app, base_url='https://testserver') as one, TestClient(app, base_url='https://testserver') as two:
+        for client in (one, two):
+            response = client.get('/api/session')
+            assert response.json()['authenticated'] is True
+            assert response.json()['requires_password'] is False
+            assert 'Secure' in response.headers['set-cookie']
+        conversation = one.post('/api/conversations', json={}).json()
+        assert one.get('/api/conversations').json()[0]['id'] == conversation['id']
+        assert two.get('/api/conversations').json() == []
+        assert two.get(f"/api/conversations/{conversation['id']}/messages").status_code == 404
+
+
 def test_server_restart_keeps_history_and_marks_interrupted_jobs(settings):
     from app.store import Store
     store = Store(settings.state_dir / 'app.sqlite')

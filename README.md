@@ -2,7 +2,7 @@
 
 依据《树碑立传》“树的故事”构建的中英双语问答应用。支持古树目录、原文引证、书内图片、对话历史和反馈。
 
-当前版本为 **V5.0**。线上入口：[zzyoung.xyz/ancient_tree/](https://zzyoung.xyz/ancient_tree/)；访问口令由项目维护者单独提供。
+当前版本为 **V5.0**。访客可直接进入[吴中古树问答](https://zzyoung.xyz/ancient_tree/)。
 
 前端使用 React、TypeScript 和 Vite；后端使用 Python FastAPI。普通问答经过问题理解、向量检索、重排、回答生成与事实核验；完整名单及统计使用结构化数据库查询。生产环境由 Nginx 提供同源入口，Docker Compose 管理前后端服务。
 

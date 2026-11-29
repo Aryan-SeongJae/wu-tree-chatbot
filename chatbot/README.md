@@ -163,7 +163,7 @@ Given a question about ancient trees in Wuzhong, rank the passages by whether th
 
 ## 会话、故障与数据流
 
-本版使用共享入口口令及浏览器独立会话，不是具名团队账号系统。Cookie 为 HttpOnly、SameSite=Lax，14 天过期；一个浏览器不能读取另一个浏览器的对话。清除 Cookie 或退出后，旧历史不会自动绑定到新会话。迁移状态数据库可保留原会话，但更换域名后浏览器 Cookie 也需重新建立。
+公开访问时，首次进入会自动建立浏览器独立会话。需要限制访问的部署也可设置共享入口口令。Cookie 为 HttpOnly、SameSite=Lax，14 天过期；一个浏览器不能读取另一个浏览器的对话。清除 Cookie 或退出后，旧历史不会自动绑定到新会话。迁移状态数据库可保留原会话，但更换域名后浏览器 Cookie 也需重新建立。
 
 后台校验同源写请求，限制输入长度和提问频率，单个对话同时处理一个问题，模型并发默认 6。每次请求携带幂等编号，重复编号不会重复生成。关闭页面不会自动取消已接受的模型请求；重新打开原浏览器可查看结果。生成期间可点击停止按钮，服务端取消上游工作并释放会话锁。SSE 以条件通知推送进度、每 5 秒发送心跳，不再每 250 毫秒查库；前端仅在无活跃 SSE 时轮询恢复状态。服务重启会将未完成回答标记为中断，可重新提问。取消接口也会结束没有内存任务的孤立 processing 消息。发送前断网、未收到 accepted，或恢复轮询发现服务端未保存该问题时，前端恢复草稿并保留用户已有输入。反馈与对话保存在独立应用数据库中。
 
@@ -179,7 +179,8 @@ Given a question about ancient trees in Wuzhong, rank the passages by whether th
 # 解压 release/wu-tree-chatbot.tar.gz 后进入 wu-tree-chatbot 目录。
 cp .env.server.example .env.server
 chmod 600 .env.server
-# 编辑 .env.server：填写两个 API 密钥、embedding 接入地址及至少 16 位 ACCESS_PASSWORD
+# 在 .env.server 填写两个 API 密钥和 embedding 接入地址。
+# 公开访问保留 ACCESS_PASSWORD= 空值。启用共享口令时填写至少 16 位。
 docker compose --env-file .env.server up -d --build
 docker compose --env-file .env.server ps
 curl http://127.0.0.1:8080/api/health
