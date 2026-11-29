@@ -5,6 +5,17 @@ export const preferredLanguage = (): Language =>
 
 const english: Record<string, string> = {
   跳过开场: "Skip intro",
+  古树影集: "Tree photographs",
+  读树的故事: "Read the story",
+  收起古树照片: "Collapse tree photographs",
+  展开古树照片: "Expand tree photographs",
+  继续自动换树: "Resume changing trees",
+  暂停自动换树: "Pause changing trees",
+  下一棵树: "Next tree",
+  历史对话: "Conversation history",
+  返回问答: "Back to chat",
+  收起: "Collapse",
+  清奇古怪: "Qing, Qi, Gu and Guai",
   "机器翻译 · 尚未审校": "Machine translation · Not yet reviewed",
   "AI 已逐段审校 · 未经人工签审":
     "AI reviewed passage by passage · No human sign-off",
@@ -128,8 +139,6 @@ const english: Record<string, string> = {
   继续探索: "Explore further",
   随机探索一棵树: "Discover a random tree",
   或者: "or",
-  "105 棵古树，跨越千年": "105 ancient trees spanning a millennium",
-  探索精选古树: "Featured ancient trees",
 };
 
 export function translate(lang: Language, text: string): string {

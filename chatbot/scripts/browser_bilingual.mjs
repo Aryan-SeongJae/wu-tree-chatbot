@@ -18,25 +18,26 @@ const typography = locator => locator.evaluateAll(elements => elements.map(el =>
 }));
 try {
   for (const viewport of [{width:1440,height:1000},{width:390,height:844}]) {
-    const context = await browser.newContext({ baseURL: process.env.TEST_BASE_URL || 'http://127.0.0.1:8124', viewport });
+    const context = await browser.newContext({ baseURL: process.env.TEST_BASE_URL || 'http://127.0.0.1:8124', viewport, reducedMotion: 'reduce' });
     const page = await context.newPage();
     const sent = [];
     page.on('pageerror', e => errors.push(e.message));
     page.on('request', r => { if (r.method() === 'POST' && r.url().endsWith('/messages')) sent.push(r.postDataJSON()); });
     await page.goto('/');
-    await expect(page.locator('.hero-card')).toHaveCount(3);
-    const welcomeType = page.locator('.welcome h1, .hero-card-caption strong, .composer textarea');
+    await expect(page.locator('.story-reading h1')).toHaveText('清奇古怪');
+    await expect(page.locator('.showcase-story')).toContainText('司徒庙');
+    const welcomeType = page.locator('.story-reading h1, .showcase-caption strong, .composer textarea');
     const chineseType = await typography(welcomeType);
     await page.getByRole('button', {name:'EN',exact:true}).click();
     await expect(page.locator('html')).toHaveAttribute('lang','en');
-    await expect(page.getByRole('heading',{name:'A tree, a story of Wuzhong.'})).toBeVisible();
-    await expect(page.locator('.hero-card').first()).toContainText('Tianping');
+    await expect(page.getByRole('heading',{name:'Qing, Qi, Gu and Guai'})).toBeVisible();
+    await expect(page.locator('.showcase-story')).toContainText('Situ Temple');
     expect(await typography(welcomeType)).toEqual(chineseType);
     await page.screenshot({path:path.join(output,`welcome-en-${viewport.width}.png`)});
     await page.reload();
     await expect(page.getByRole('button',{name:'EN',exact:true})).toHaveAttribute('aria-pressed','true');
-    await expect(page.locator('.hero-card')).toHaveCount(3);
-    if(viewport.width < 600) await page.getByRole('button',{name:'Open navigation'}).click();
+    await expect(page.locator('.showcase-story')).toHaveCount(1);
+    await page.getByRole('button',{name:'Open navigation'}).click();
     await page.locator('.catalog-nav').click();
     await expect(page.getByRole('dialog',{name:'Tree catalog'})).toBeVisible();
     const search = page.getByRole('textbox',{name:'Search the catalog'});

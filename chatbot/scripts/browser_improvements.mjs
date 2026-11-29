@@ -19,7 +19,7 @@ try {
     const page = await context.newPage();
     page.on('pageerror', e => errors.push(e.message));
     await page.goto('/');
-    if (viewport.width < 600) await page.getByRole('button', {name:'打开对话导航'}).click();
+    await page.getByRole('button', {name:'打开对话导航'}).click();
     await page.locator('.catalog-nav').click();
     const search = page.getByRole('textbox', {name:'搜索古树目录'});
     for (const [query, count, text] of [['吴中203',1,'石楠'],['穹窿山',2,'海云院'],['甪直',3,'瑶盛村'],['三官殿',1,'002'],['灵源寺',1,'罗汉松'],['清奇古怪',1,'圆柏']]) {
@@ -97,8 +97,7 @@ try {
     await expect.poll(() => !!releaseOld, {timeout:10000}).toBe(true);
     await page.getByRole('button', {name:'停止回答'}).click();
     await expect(input).toBeEnabled({timeout:1000});
-    if (viewport.width < 600) await page.getByRole('button', {name:'打开对话导航'}).click();
-    await page.getByRole('button', {name:'开启新的对话'}).click();
+    await page.locator('.topbar').getByRole('button', {name:'开启新的对话'}).click();
     await input.fill('新会话草稿');
     await releaseOld();
     await page.waitForTimeout(150);
@@ -142,8 +141,7 @@ try {
     await expect(input).toHaveValue('恢复时服务端未保存的草稿');
     checks.push(`恢复轮询发现问题未保存时还原草稿 ${viewport.width}px`);
     await page.unroute('**/api/conversations/*/messages');
-    if (viewport.width < 600) await page.getByRole('button', {name:'打开对话导航'}).click();
-    await page.getByRole('button', {name:'开启新的对话'}).click();
+    await page.locator('.topbar').getByRole('button', {name:'开启新的对话'}).click();
     await page.route('**/api/conversations', async route => {
       if (route.request().method() === 'POST') await route.abort('internetdisconnected');
       else await route.continue();

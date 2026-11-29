@@ -1,0 +1,124 @@
+// Run against backend/tests/browser_app.py. TEST_BASE_URL may include a deployment prefix.
+import { existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
+
+const require = createRequire(new URL('../frontend/package.json', import.meta.url));
+const { chromium, expect } = require('@playwright/test');
+const systemChrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH || (existsSync(systemChrome) ? systemChrome : undefined),
+});
+const url = process.env.TEST_BASE_URL || 'http://127.0.0.1:8123/';
+const errors = [];
+
+async function checkReading(width, height, reducedMotion) {
+  const phone = width < 600;
+  const context = await browser.newContext({ viewport: { width, height }, reducedMotion, hasTouch: phone });
+  try {
+    const page = await context.newPage();
+    page.on('pageerror', error => errors.push(error.message));
+    const button = name => page.getByRole('button', { name, exact: true });
+    const title = page.locator('.story-reading h1');
+    const caption = page.locator('.showcase-caption strong');
+    const paper = page.locator('#source-panel');
+    const passage = paper.locator('.original-text').first();
+    const composer = page.locator('.composer textarea');
+
+    await page.goto(url);
+    const intro = page.locator('dialog.opening');
+    if (!phone) {
+      await expect(intro).toBeVisible();
+      await expect(intro).toHaveCount(0, { timeout: 5000 });
+      await page.reload();
+    }
+    await expect(intro).toHaveCount(0);
+    await expect(title).toHaveText('清奇古怪');
+    await expect(caption).toHaveText('圆柏');
+    await expect(paper).toBeVisible();
+    await expect(paper.locator('.page-label')).toHaveText('《树碑立传》第92页');
+    const firstPassage = await passage.textContent();
+    await composer.fill('读树时保留这行草稿');
+
+    if (phone) {
+      await expect(button('继续自动换树')).toBeVisible();
+      await button('下一棵树').tap();
+    } else {
+      await page.mouse.move(width - 1, 1);
+      // During the live blend, both loaded photos must occupy exactly the same rectangle.
+      await page.waitForFunction(() => {
+        const frame = document.querySelector('.showcase-frame.is-changing');
+        if (!frame) return false;
+        const first = frame.querySelector('.current-photo');
+        const next = frame.querySelector('.next-photo');
+        const alpha = Number(getComputedStyle(next).opacity);
+        const a = first.getBoundingClientRect(), b = next.getBoundingClientRect();
+        return first.naturalWidth > 0 && next.naturalWidth > 0 && alpha > 0 && alpha < 1 &&
+          a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+      }, undefined, { timeout: 12000 });
+    }
+    await expect(caption).toHaveText('石楠');
+    if (!phone) await button('暂停自动换树').click();
+    await expect(button('继续自动换树')).toBeVisible();
+    await expect(title).toHaveText('清奇古怪');
+    await expect(passage).toHaveText(firstPassage);
+    await expect(composer).toHaveValue('读树时保留这行草稿');
+
+    await page.locator('.showcase-story').click();
+    await expect(title).toHaveText('石楠');
+    await expect(paper.locator('.page-label')).toHaveText('《树碑立传》第94页');
+    const segments = paper.getByRole('combobox', { name: '选择原文段落' });
+    await segments.selectOption({ index: 2 });
+    await expect(paper.locator('.page-label')).toHaveText('《树碑立传》第95页');
+    const selected = await passage.textContent();
+    const main = page.locator('.workspace');
+    const initialWidth = (await main.boundingBox()).width;
+    await button('关闭原文面板').click();
+    await expect(paper).toBeHidden();
+    if (!phone) expect((await main.boundingBox()).width).toBeGreaterThan(initialWidth);
+    await button('打开原文出处').click();
+    await expect(paper).toBeVisible();
+    await expect(passage).toHaveText(selected);
+    await expect(composer).toHaveValue('读树时保留这行草稿');
+    await button('收起古树照片').click();
+    await expect(caption).toHaveCount(0);
+    await button('展开古树照片').click();
+    await expect(caption).toHaveText('石楠');
+
+    // While the deterministic answer is in flight, reading another story must keep the
+    // reader on their chosen tree. Returning to chat reveals the finished answer.
+    await composer.fill('正常完成');
+    await button('发送问题').click();
+    await expect(button('停止回答')).toBeEnabled();
+    await page.locator('.showcase-story').click();
+    await expect(title).toHaveText('石楠');
+    await expect(composer).toBeEnabled({ timeout: 12000 });
+    await expect(caption).toHaveText('石楠');
+    await expect(title).toHaveText('石楠');
+    await button('返回问答').click();
+    await expect(page.locator('.answer-body')).toContainText('1500');
+    await page.locator('.citation').first().click();
+    await expect(paper.locator('.page-label')).toHaveText('《树碑立传》第76页');
+
+    await page.locator('.topbar').getByRole('button', { name: '开启新的对话' }).click();
+    await button('打开对话导航').click();
+    const history = page.getByRole('dialog', { name: '历史对话' });
+    await expect(history).toBeVisible();
+    await expect(page.locator('.history-shade')).toHaveCSS('backdrop-filter', /blur\(/);
+    await expect(main).toHaveAttribute('inert', '');
+    await history.locator('.history-item > button').filter({ hasText: '正常完成' }).click();
+    await expect(history).toHaveCount(0);
+    await expect(page.locator('.user-bubble')).toHaveText('正常完成');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    console.log('阅读、照片切换、原文与对话历史通过', width);
+  } finally {
+    await context.close();
+  }
+}
+
+try {
+  await checkReading(1440, 960, 'no-preference');
+  await checkReading(390, 844, 'reduce');
+  expect(errors).toEqual([]);
+} finally {
+  await browser.close();
+}
