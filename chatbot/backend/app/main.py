@@ -272,7 +272,7 @@ def create_app(settings=None, provider=None, embedding_provider=None, rerank_pro
         card = knowledge.cards.get(no)
         if not card or not knowledge.allowed(card):
             raise KeyError('entry')
-        return {'card': knowledge.public_card(card, lang), 'sources': [knowledge.source(c, f'S{i+1}', card, lang) for i, c in enumerate(knowledge.chunks(no))]}
+        return {'card': knowledge.catalog_card(card, lang), 'sources': [knowledge.source(c, f'S{i+1}', card, lang) for i, c in enumerate(knowledge.chunks(no))]}
 
     @app.get('/api/images/{image_id}')
     def image(image_id: str, request: Request):

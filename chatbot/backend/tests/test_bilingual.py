@@ -180,6 +180,23 @@ def test_response_language_including_code_only_queries():
     assert response_language('这棵罗汉松有多大？', 'en') == 'zh'
 
 
+def test_tree_question_in_catalog_and_detail_keeps_the_same_tree_in_both_languages(settings):
+    with TestClient(create_app(settings, FakeProvider())) as client:
+        client.get('/api/session')
+        for lang in ('zh', 'en'):
+            card = client.get('/api/entries/2', params={'lang': lang}).json()['card']
+            catalog = client.get('/api/catalog', params={'lang': lang, 'q': 'Sanguan'}).json()
+            listing = next(c for c in catalog['entries'] if c['entry_no'] == 2)
+            assert card['ask_question'] == listing['ask_question']
+            assert card['item_questions'] == listing['item_questions']
+            assert card['ask_question']['zh'] == '介绍一下金庭镇爱国村东湾井场的香樟和金庭镇三官殿的龙柏。'
+            assert 'Camphor Tree' in card['ask_question']['en'] and 'Dragon Juniper' in card['ask_question']['en']
+            assert card['item_questions']['2'] == {
+                'zh': '介绍一下金庭镇三官殿的龙柏。',
+                'en': 'Tell me about the Dragon Juniper at Sanguan Hall, Jinting Town, Wuzhong District.',
+            }
+
+
 def test_api_catalog_entry_and_message_language_protocol(settings):
     app = create_app(settings, FakeProvider())
     with TestClient(app) as client:

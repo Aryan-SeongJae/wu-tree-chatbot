@@ -12,6 +12,10 @@ const browser = await chromium.launch({ headless: true, executablePath: existsSy
 const output = path.join(root, 'state/improve-v5/browser');
 await mkdir(output, { recursive: true });
 const checks = [], errors = [];
+const typography = locator => locator.evaluateAll(elements => elements.map(el => {
+  const {fontFamily, fontSize, fontWeight, lineHeight, letterSpacing} = getComputedStyle(el);
+  return {fontFamily, fontSize, fontWeight, lineHeight, letterSpacing};
+}));
 try {
   for (const viewport of [{width:1440,height:1000},{width:390,height:844}]) {
     const context = await browser.newContext({ baseURL: process.env.TEST_BASE_URL || 'http://127.0.0.1:8124', viewport });
@@ -21,10 +25,13 @@ try {
     page.on('request', r => { if (r.method() === 'POST' && r.url().endsWith('/messages')) sent.push(r.postDataJSON()); });
     await page.goto('/');
     await expect(page.locator('.hero-card')).toHaveCount(3);
+    const welcomeType = page.locator('.welcome h1, .hero-card-caption strong, .composer textarea');
+    const chineseType = await typography(welcomeType);
     await page.getByRole('button', {name:'EN',exact:true}).click();
     await expect(page.locator('html')).toHaveAttribute('lang','en');
     await expect(page.getByRole('heading',{name:'A tree, a story of Wuzhong.'})).toBeVisible();
     await expect(page.locator('.hero-card').first()).toContainText('Tianping');
+    expect(await typography(welcomeType)).toEqual(chineseType);
     await page.screenshot({path:path.join(output,`welcome-en-${viewport.width}.png`)});
     await page.reload();
     await expect(page.getByRole('button',{name:'EN',exact:true})).toHaveAttribute('aria-pressed','true');
@@ -40,7 +47,20 @@ try {
     await expect(page.locator('.tree-hook').first()).toBeVisible();
     await expect(page.locator('.tree-detail')).toContainText('Dragon Juniper');
     await page.screenshot({path:path.join(output,`card-en-${viewport.width}.png`)});
-    if(viewport.width < 600) await page.getByRole('button',{name:'Close sources',exact:true}).click();
+    const composer = page.locator('.composer textarea');
+    await page.getByRole('button',{name:'Ask about this tree'}).click();
+    await expect(composer).toHaveValue(/^Tell me about the Camphor Tree.*Dragon Juniper at Sanguan Hall/);
+    expect(await composer.inputValue()).not.toMatch(/\p{Script=Han}/u);
+    await page.getByRole('button',{name:'中',exact:true}).click();
+    const bothTrees = '介绍一下金庭镇爱国村东湾井场的香樟和金庭镇三官殿的龙柏。';
+    await expect(composer).toHaveValue(bothTrees);
+    if(viewport.width < 600) await page.getByRole('button',{name:'打开原文出处'}).click();
+    await expect(page.locator('.tree-detail h2')).toHaveText('香樟');
+    await page.getByRole('button',{name:'问问这棵树'}).click();
+    await expect(composer).toHaveValue(bothTrees);
+    await composer.fill('我想自己问：这两棵树在哪里？');
+    await page.getByRole('button',{name:'EN',exact:true}).click();
+    await expect(composer).toHaveValue('我想自己问：这两棵树在哪里？');
     const input=page.getByRole('textbox',{name:'Ask Shuyu'});
     await input.fill('How old is the Dragon Juniper at Sanguan Hall?');
     await page.getByRole('button',{name:'Send question'}).click();
@@ -77,11 +97,36 @@ try {
       expect(shown.has(label.trim())).toBe(false);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({path:path.join(output,`answer-en-${viewport.width}.png`)});
+    const answerType = await typography(page.locator('.answer-body'));
     await page.getByRole('button',{name:'中',exact:true}).click();
     await expect(page.getByRole('textbox',{name:'向树语提问'})).toBeVisible();
+    expect(await typography(page.locator('.answer-body'))).toEqual(answerType);
     await page.reload();
     await expect(page.getByRole('button',{name:'中',exact:true})).toHaveAttribute('aria-pressed','true');
-    checks.push({width:viewport.width,languagePersistence:true,catalogAndHooks:true,staticBilingualSources:true,translationReviewLabel:true,followupClick:true,sixClicksNoRepeatedSuggestions:true,noOverflow:true});
+    // A saved English answer contains its original evidence, with no composer templates.
+    await expect(page.locator('.answer-body').last()).toContainText('1,500');
+    await page.locator('.citation').last().click();
+    await page.getByRole('button',{name:/^相关古树/}).click();
+    await expect(page.locator('.tree-detail h2')).toHaveText('龙柏');
+    await page.getByRole('button',{name:'问问这棵树'}).click();
+    const focusedZh = '介绍一下金庭镇三官殿的龙柏。';
+    const focusedEn = 'Tell me about the Dragon Juniper at Sanguan Hall, Jinting Town, Wuzhong District.';
+    await expect(composer).toHaveValue(focusedZh);
+    // Reject this send before acceptance. Its restored automatic draft can still change language.
+    await page.route('**/api/conversations/*/messages', route => route.fulfill({
+      status: 503, contentType: 'application/json', body: '{}',
+    }), {times: 1});
+    await page.getByRole('button',{name:'发送问题'}).click();
+    await expect(composer).toHaveValue(focusedZh);
+    await expect(composer).toBeEnabled();
+    expect(sent.at(-1)).toMatchObject({lang:'zh',text:focusedZh});
+    await page.getByRole('button',{name:'EN',exact:true}).click();
+    await expect(composer).toHaveValue(focusedEn);
+    await page.getByRole('button',{name:'Send question'}).click();
+    await expect(page.locator('.user-bubble').last()).toHaveText(focusedEn);
+    await expect(composer).toBeEnabled();
+    expect(sent.at(-1)).toMatchObject({lang:'en',text:focusedEn});
+    checks.push({width:viewport.width,languagePersistence:true,catalogAndHooks:true,staticBilingualSources:true,translationReviewLabel:true,followupClick:true,sixClicksNoRepeatedSuggestions:true,noOverflow:true,localizedTreeDrafts:true,manualDraftPreserved:true,historicalItemFocus:true,consistentTypography:true});
     await context.close();
   }
   expect(errors).toEqual([]);

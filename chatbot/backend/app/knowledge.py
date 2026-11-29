@@ -132,11 +132,31 @@ class Knowledge:
             aliases.extend(self.enrichment['items'][f'{key[0]}:{key[1]}'].get('aliases', []))
         return list(dict.fromkeys(aliases))
 
+    def catalog_card(self, card, lang='zh'):
+        """Editable prompts use the same tree items and places in either language."""
+        def question(zh, en):
+            return {'zh': f'介绍一下{zh}。', 'en': f'Tell me about {en}.'}
+
+        subjects_zh, subjects_en, item_questions = [], [], {}
+        for item in card['items']:
+            meta = self.enrichment['items'][f"{card['unit_id']}:{item['item_no']}"]
+            species_en = ' and '.join(self.species_label(name) for name in item['species'])
+            zh = f"{item['location']}的{'、'.join(item['species'])}"
+            en = f"the {species_en} at {meta.get('location_en') or item['location']}"
+            subjects_zh.append(zh)
+            subjects_en.append(en)
+            if len(card['items']) > 1:
+                item_questions[item['item_no']] = question(zh, en)
+        return self.public_card(card, lang) | {
+            'ask_question': question('和'.join(subjects_zh), ' and '.join(subjects_en)),
+            'item_questions': item_questions,
+        }
+
     def catalog(self, q='', district='', species='', lang='zh'):
         q = q.strip().casefold()
         district = self.bilingual.canonical('districts', district)
         species = self.bilingual.canonical('species', species)
-        return [self.public_card(c, lang) for c in self.cards.values() if self.allowed(c)
+        return [self.catalog_card(c, lang) for c in self.cards.values() if self.allowed(c)
                 and (not q or q in json.dumps([c['title'], c['location'], c['species'], c['official_codes'],
                                               self.location_aliases(c),
                                               [self.enrichment['entries'][str(c['entry_no'])].get(k, '') for k in ('title_en', 'location_en')],

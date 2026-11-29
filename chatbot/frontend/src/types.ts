@@ -1,4 +1,5 @@
 export type Language = "zh" | "en";
+export type TreeQuestion = Record<Language, string>;
 export interface Picture {
   image_id: string;
   url: string;
@@ -35,6 +36,10 @@ export interface Card {
     species: string[];
     status: string;
   }[];
+}
+export interface CatalogCard extends Card {
+  ask_question: TreeQuestion;
+  item_questions: Record<number, TreeQuestion>;
 }
 export interface Source {
   text_zh?: string;

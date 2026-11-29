@@ -27,12 +27,18 @@ import type {
   Answer,
   Language,
   Card,
+  CatalogCard,
   Conversation,
   Message,
   Picture,
   Session,
   Source,
+  TreeQuestion,
 } from "./types";
+
+type Draft = string | TreeQuestion;
+type EntryDetail = { card: CatalogCard; sources: Source[] };
+type Catalog = { entries: CatalogCard[]; species: string[] };
 
 const suggestionsZh = [
   "三官殿的龙柏有多少岁？",
@@ -43,7 +49,8 @@ const pages = (values: number[]) => values.join("、");
 const focusedItem = (card: Card) =>
   card.items.find((i) => i.item_no === card.focus_item_no);
 const cardTitle = (card: Card) =>
-  focusedItem(card)?.species.join("、") || card.title;
+  focusedItem(card)?.species.join(card.lang === "en" ? ", " : "、") ||
+  card.title;
 const cardLocation = (card: Card) =>
   focusedItem(card)?.location || card.location;
 
@@ -77,21 +84,27 @@ function App() {
   const [conversations, setConversations] = useState<Conversation[]>([]),
     [cid, setCid] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]),
-    [draft, setDraft] = useState(""),
+    [draft, setDraft] = useState<Draft>(""),
     [busy, setBusy] = useState(false),
     [stage, setStage] = useState("");
-  const [catalog, setCatalog] = useState<Card[]>([]),
-    [catalogOpen, setCatalogOpen] = useState(false),
+  const draftText = typeof draft === "string" ? draft : draft[lang];
+  const [catalogData, setCatalogData] = useState<
+    (Catalog & { lang: Language }) | null
+  >(null);
+  const [catalogOpen, setCatalogOpen] = useState(false),
     [catalogQuery, setCatalogQuery] = useState(""),
     [district, setDistrict] = useState(""),
-    [species, setSpecies] = useState(""),
-    [speciesOptions, setSpeciesOptions] = useState<string[]>([]);
+    [species, setSpecies] = useState("");
+  const catalog = catalogData?.lang === lang ? catalogData.entries : [];
+  const speciesOptions = catalogData?.lang === lang ? catalogData.species : [];
   const [streaming, setStreaming] = useState(false),
     [canStop, setCanStop] = useState(false),
     [stopping, setStopping] = useState(false);
-  const [sources, setSources] = useState<Source[]>([]),
-    [cards, setCards] = useState<Card[]>([]),
+  const [answerSources, setAnswerSources] = useState<Source[]>([]),
+    [answerCards, setAnswerCards] = useState<Card[]>([]),
     [selected, setSelected] = useState<string | null>(null);
+  const [entryNo, setEntryNo] = useState<number | null>(null),
+    [entryDetail, setEntryDetail] = useState<EntryDetail | null>(null);
   const [evidenceOpen, setEvidenceOpen] = useState(false),
     [sidebarOpen, setSidebarOpen] = useState(false),
     [tab, setTab] = useState<"sources" | "trees">("sources");
@@ -109,6 +122,7 @@ function App() {
   const sendVersion = useRef(0);
   const recoveringQuestion = useRef<{
     question: string;
+    draft: Draft;
     version: number;
   } | null>(null);
   const streamController = useRef<AbortController | null>(null);
@@ -133,8 +147,9 @@ function App() {
   const error = (e: unknown) =>
     setNotice(e instanceof Error ? e.message : t("操作未完成，请重试。"));
   const selectResult = (result?: Answer) => {
-    setSources(result?.sources || []);
-    setCards(
+    setEntryNo(null);
+    setAnswerSources(result?.sources || []);
+    setAnswerCards(
       (result?.cards || []).map((card) => {
         const items = new Set(
           (result?.sources || [])
@@ -207,12 +222,9 @@ function App() {
     let disposed = false;
     setDistrict("");
     setSpecies("");
-    void api<{ entries: Card[]; species: string[] }>(`/catalog?lang=${lang}`)
+    void api<Catalog>(`/catalog?lang=${lang}`)
       .then((data) => {
-        if (!disposed) {
-          setCatalog(data.entries);
-          setSpeciesOptions(data.species);
-        }
+        if (!disposed) setCatalogData({ ...data, lang });
       })
       .catch((e) => {
         if (!disposed) error(e);
@@ -221,6 +233,23 @@ function App() {
       disposed = true;
     };
   }, [lang, session?.authenticated]);
+  useEffect(() => {
+    if (entryNo === null) return;
+    let disposed = false;
+    void api<EntryDetail>(`/entries/${entryNo}?lang=${lang}`)
+      .then((detail) => {
+        if (!disposed) setEntryDetail(detail);
+      })
+      .catch((e) => {
+        if (!disposed) {
+          setEntryNo(null);
+          error(e);
+        }
+      });
+    return () => {
+      disposed = true;
+    };
+  }, [entryNo, lang]);
   const lastCompleteAssistant = [...messages]
     .reverse()
     .find((m) => m.role === "assistant" && m.status === "complete")?.id;
@@ -259,7 +288,7 @@ function App() {
               items.filter((m) => m.role === "user").at(-1)?.text !==
               recovery.question
             )
-              setDraft((prev) => prev || recovery.question);
+              setDraft((prev) => prev || recovery.draft);
             recoveringQuestion.current = null;
           }
           busyRef.current = false;
@@ -348,12 +377,13 @@ function App() {
     localStorage.removeItem("tree-chat-id");
     textarea.current?.focus();
   };
-  const send = async (text = draft) => {
-    const question = text.trim();
+  const send = async (input: Draft = draft) => {
+    const question = (typeof input === "string" ? input : input[lang]).trim();
     if (!question || busyRef.current) return;
     busyRef.current = true;
     const version = ++sendVersion.current;
-    recoveringQuestion.current = { question, version };
+    const sentDraft = typeof input === "string" ? question : input;
+    recoveringQuestion.current = { question, draft: sentDraft, version };
     const controller = new AbortController();
     streamController.current = controller;
     streamingRef.current = true;
@@ -409,13 +439,13 @@ function App() {
       if (!current()) return;
       setMessages(saved);
       if (saved.filter((m) => m.role === "user").at(-1)?.text !== question)
-        setDraft((prev) => prev || question);
+        setDraft((prev) => prev || sentDraft);
       recoveringQuestion.current = null;
       await refreshConversations();
     } catch (e) {
       if (!current()) return;
       error(e);
-      if (!accepted) setDraft((prev) => prev || question);
+      if (!accepted) setDraft((prev) => prev || sentDraft);
       // An interrupted connection can leave an accepted server task running.
       pending = !!id;
       if (id) {
@@ -425,12 +455,12 @@ function App() {
           setMessages(saved);
           pending = saved.some((m) => m.status === "processing");
           if (saved.filter((m) => m.role === "user").at(-1)?.text !== question)
-            setDraft((prev) => prev || question);
+            setDraft((prev) => prev || sentDraft);
           if (!pending) recoveringQuestion.current = null;
         } catch {
           /* Keep the visible question for recovery. */
         }
-      } else setDraft((prev) => prev || question);
+      } else setDraft((prev) => prev || sentDraft);
     } finally {
       if (current()) {
         streamingRef.current = false;
@@ -480,25 +510,17 @@ function App() {
     setTab("sources");
     setEvidenceOpen(true);
   };
-  const openEntry = async (card: Card) => {
-    try {
-      const detail = await api<{ card: Card; sources: Source[] }>(
-        `/entries/${card.entry_no}?lang=${lang}`,
-      );
-      setCards([detail.card]);
-      setSources(detail.sources);
-      setSelected(detail.sources[0]?.chunk_id || null);
-      setTab("trees");
-      setEvidenceOpen(true);
-      setCatalogOpen(false);
-    } catch (e) {
-      error(e);
-    }
+  const openEntry = (card: Card) => {
+    setEntryNo(card.entry_no);
+    setSelected(null);
+    setTab("trees");
+    setEvidenceOpen(true);
+    setCatalogOpen(false);
   };
   const openRandomTree = () => {
     if (catalog.length === 0) return;
     const randomIndex = Math.floor(Math.random() * catalog.length);
-    void openEntry(catalog[randomIndex]);
+    openEntry(catalog[randomIndex]);
   };
   const rate = async (message: Message, rating: string) => {
     try {
@@ -540,6 +562,38 @@ function App() {
       error(e);
     }
   };
+  const currentEntry =
+    entryDetail?.card.entry_no === entryNo && entryDetail.card.lang === lang
+      ? entryDetail
+      : null;
+  const sources =
+    entryNo === null ? answerSources : (currentEntry?.sources ?? []);
+  const cards =
+    entryNo === null
+      ? answerCards.map((saved) => {
+          const target = catalogData?.entries.find(
+            (c) => c.entry_no === saved.entry_no,
+          );
+          const live = target?.lang === lang ? target : undefined;
+          const item = saved.focus_item_no;
+          return {
+            ...(live ?? saved),
+            focus_item_no: item,
+            // Only show images that belonged to this answer's tree selection.
+            images: live
+              ? live.images.filter((im) =>
+                  saved.images.some((s) => s.image_id === im.image_id),
+                )
+              : saved.images,
+            ask_question:
+              (item === undefined
+                ? undefined
+                : target?.item_questions?.[item]) ?? target?.ask_question,
+          };
+        })
+      : currentEntry
+        ? [currentEntry.card]
+        : [];
   const selectedSource =
     sources.find((s) => s.chunk_id === selected) || sources[0];
   const filteredCatalog = catalog.filter(
@@ -560,7 +614,7 @@ function App() {
   );
   const heroCards = [1, 18, 21]
     .map((n) => catalog.find((c) => c.entry_no === n))
-    .filter((c): c is Card => !!c);
+    .filter((c): c is CatalogCard => !!c);
 
   if (boot)
     return (
@@ -795,7 +849,7 @@ function App() {
                 {heroCards.map((card, i) => (
                   <button
                     key={card.unit_id}
-                    onClick={() => void openEntry(card)}
+                    onClick={() => openEntry(card)}
                     className="hero-card"
                   >
                     <img
@@ -1074,7 +1128,7 @@ function App() {
               ref={textarea}
               aria-label={t("向树语提问")}
               placeholder={t("想了解哪一棵树，或哪一段故事？")}
-              value={draft}
+              value={draftText}
               maxLength={1200}
               rows={2}
               disabled={busy}
@@ -1110,7 +1164,7 @@ function App() {
                   className="send"
                   type="submit"
                   aria-label={t("发送问题")}
-                  disabled={busy || !draft.trim()}
+                  disabled={busy || !draftText.trim()}
                 >
                   {busy ? (
                     <LoaderCircle size={18} className="spin" />
@@ -1140,7 +1194,12 @@ function App() {
             <X size={19} />
           </button>
         </div>
-        {sources.length || cards.length ? (
+        {entryNo !== null && !currentEntry ? (
+          <p className="progress" role="status">
+            <LoaderCircle size={17} className="spin" />
+            {t("正在打开古树故事……")}
+          </p>
+        ) : sources.length || cards.length ? (
           <>
             <div className="evidence-tabs">
               <button
@@ -1253,7 +1312,11 @@ function App() {
                       <div className="item-list">
                         {card.items.map((it) => (
                           <p key={it.item_no}>
-                            <strong>{it.species.join("、")}</strong>
+                            <strong>
+                              {it.species.join(
+                                card.lang === "en" ? ", " : "、",
+                              )}
+                            </strong>
                             <br />
                             {it.location}
                           </p>
@@ -1285,13 +1348,10 @@ function App() {
                     )}
                     <button
                       className="ask-tree"
-                      disabled={busy}
+                      disabled={busy || !card.ask_question}
                       onClick={() => {
-                        setDraft(
-                          lang === "en"
-                            ? `Tell me about the ${cardTitle(card)} at ${cardLocation(card)}.`
-                            : `介绍一下${cardLocation(card)}的${cardTitle(card)}`,
-                        );
+                        if (!card.ask_question) return;
+                        setDraft(card.ask_question);
                         setEvidenceOpen(false);
                         textarea.current?.focus();
                       }}
@@ -1404,7 +1464,7 @@ function App() {
                 <button
                   className="catalog-card"
                   key={card.unit_id}
-                  onClick={() => void openEntry(card)}
+                  onClick={() => openEntry(card)}
                 >
                   {card.images[0] && (
                     <img
