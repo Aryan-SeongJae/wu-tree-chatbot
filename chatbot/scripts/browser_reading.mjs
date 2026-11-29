@@ -11,6 +11,59 @@ const browser = await chromium.launch({
 const url = process.env.TEST_BASE_URL || 'http://127.0.0.1:8123/';
 const errors = [];
 
+async function checkMobileOpening() {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'no-preference',
+  });
+  const page = await context.newPage();
+  const intro = page.locator('dialog.opening');
+  const key = 'tree-chat-opening-seen';
+  const image = '**/ink-juniper-mobile*.webp';
+  let releaseApp, releaseImage;
+  const appPending = new Promise(resolve => { releaseApp = resolve; });
+  const imagePending = new Promise(resolve => { releaseImage = resolve; });
+  try {
+    await page.route('**/assets/index-*.js', async route => { await appPending; await route.continue(); });
+    await page.route(image, async route => { await imagePending; await route.continue(); });
+    await page.goto(url, { waitUntil: 'commit' });
+    await expect(intro.getByRole('button')).toBeVisible();
+    // The old opening expired after 1.6 s, before this image or the chat could paint.
+    await page.waitForTimeout(2000);
+    await expect(intro).toBeVisible();
+    expect(await page.evaluate(k => localStorage.getItem(k), key)).toBeNull();
+    releaseImage();
+    await expect(intro).toHaveClass(/is-painted/);
+    expect(await intro.locator('img').evaluate(img => img.currentSrc)).toContain('ink-juniper-mobile');
+    await expect(intro).toHaveCount(0);
+    await expect(page.locator('.app-shell')).toHaveCount(0);
+    expect(await page.evaluate(k => localStorage.getItem(k), key)).toBe('seen');
+    releaseApp();
+    await expect(page.locator('.welcome')).toBeVisible();
+
+    await page.unroute(image);
+    await page.route(image, route => route.abort());
+    await page.evaluate(k => localStorage.removeItem(k), key);
+    await page.reload();
+    await expect(page.locator('.welcome')).toBeVisible();
+    await expect(intro).toHaveCount(0);
+    expect(await page.evaluate(k => localStorage.getItem(k), key)).toBeNull();
+
+    await page.unroute(image);
+    await page.evaluate(k => localStorage.setItem(k, '1'), key);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await intro.getByRole('button', { name: '跳过开场' }).tap();
+    await expect(intro).toHaveCount(0);
+    expect(await page.evaluate(k => localStorage.getItem(k), key)).toBe('seen');
+    await page.reload();
+    await expect(page.locator('.welcome')).toBeVisible();
+    await expect(intro).toHaveCount(0);
+  } finally {
+    releaseApp();
+    releaseImage();
+    await context.close();
+  }
+}
+
 async function checkReading(width, height, reducedMotion) {
   const phone = width < 600;
   const context = await browser.newContext({ viewport: { width, height }, reducedMotion, hasTouch: phone });
@@ -172,6 +225,7 @@ async function checkReading(width, height, reducedMotion) {
 }
 
 try {
+  await checkMobileOpening();
   await checkReading(1440, 960, 'no-preference');
   await checkReading(390, 844, 'reduce');
   expect(errors).toEqual([]);

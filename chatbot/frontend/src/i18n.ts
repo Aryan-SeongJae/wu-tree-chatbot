@@ -4,7 +4,6 @@ export const preferredLanguage = (): Language =>
   localStorage.getItem("tree-chat-lang") === "en" ? "en" : "zh";
 
 const english: Record<string, string> = {
-  跳过开场: "Skip intro",
   古树影集: "Tree photographs",
   读树的故事: "Read the story",
   收起古树照片: "Collapse tree photographs",

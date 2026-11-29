@@ -10,9 +10,50 @@
     />
     <title>树语 · 吴中古树问答</title>
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%leaf.svg" />
+    <link
+      rel="preload"
+      as="image"
+      href="/src/assets/ink-juniper-mobile.webp"
+      media="(max-width: 700px) and (max-aspect-ratio: 4/5) and (prefers-reduced-motion: no-preference)"
+      fetchpriority="high"
+    />
+    <script defer src="/opening.js"></script>
   </head>
   <body>
-    <div id="root"></div>
+    <template id="first-visit-opening">
+      <dialog class="opening" aria-labelledby="opening-title">
+        <picture>
+          <source
+            media="(max-width: 700px) and (max-aspect-ratio: 4/5)"
+            srcset="/src/assets/ink-juniper-mobile.webp"
+          />
+          <img
+            class="opening-art"
+            src="/src/assets/ink-juniper.webp"
+            alt=""
+            fetchpriority="high"
+          />
+        </picture>
+        <div class="opening-signature">
+          <span id="opening-title" data-en="Shuyu">树语</span>
+          <span class="opening-seal" aria-hidden="true">吴中</span>
+        </div>
+        <button class="opening-skip" type="button">
+          <span data-en="Skip intro">跳过开场</span
+          ><span aria-hidden="true">→</span>
+        </button>
+      </dialog>
+    </template>
+    <div id="root">
+      <div class="loading-page" role="status">
+        <img
+          src="%BASE_URL%leaf.svg"
+          width="34"
+          height="34"
+          alt="树语 · Shuyu"
+        />
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
