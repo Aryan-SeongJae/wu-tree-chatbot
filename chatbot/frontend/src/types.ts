@@ -38,8 +38,8 @@ export interface Card {
   }[];
 }
 export interface CatalogCard extends Card {
-  ask_question: TreeQuestion;
-  item_questions: Record<number, TreeQuestion>;
+  ask_question?: TreeQuestion;
+  item_questions?: Record<number, TreeQuestion>;
 }
 export interface Source {
   text_zh?: string;

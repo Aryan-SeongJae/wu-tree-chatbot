@@ -16,6 +16,44 @@ const typography = locator => locator.evaluateAll(elements => elements.map(el =>
   const {fontFamily, fontSize, fontWeight, lineHeight, letterSpacing} = getComputedStyle(el);
   return {fontFamily, fontSize, fontWeight, lineHeight, letterSpacing};
 }));
+async function checkLegacyTreeQuestions(page) {
+  // These two old catalog entries cover a single wisteria and a two-tree story.
+  const api = /\/api\/(?:catalog|entries\/\d+)\?lang=/;
+  await page.route(api, async route => {
+    const response = await route.fetch();
+    const data = await response.json();
+    if (data.entries) data.entries = data.entries.filter(card => [2,96].includes(card.entry_no));
+    for (const card of data.entries ?? [data.card]) {
+      delete card.ask_question;
+      delete card.item_questions;
+    }
+    await route.fulfill({response, json:data});
+  });
+  await page.goto('/');
+  const button = name => page.getByRole('button', {name, exact:true});
+  const composer = page.locator('.composer textarea');
+  await button('下一棵树').click();
+  await expect(page.locator('.showcase-caption strong')).toHaveText('龙柏');
+  await page.locator('.showcase-story').click();
+  await page.locator('.story-reading').getByRole('button',{name:'问问这棵树'}).click();
+  await expect(composer).toHaveValue('介绍一下金庭镇三官殿的龙柏。');
+  await button('返回问答').click();
+  await button('古树目录').click();
+  await page.getByRole('textbox',{name:'搜索古树目录'}).fill('小云栖寺');
+  await page.locator('.catalog-card').click();
+  await expect(page.locator('.tree-detail h2')).toHaveText('紫藤');
+  await button('问问这棵树').click();
+  await expect(composer).toHaveValue('介绍一下虞山街道小云栖寺的紫藤。');
+  await expect(composer).toBeFocused();
+  await expect(button('发送问题')).toBeEnabled();
+  await button('EN').click();
+  await expect(composer).toHaveValue('Tell me about the Chinese Wisteria at Xiaoyunqi Temple, Yushan Subdistrict, Changshu City.');
+  await composer.fill('我的紫藤问题');
+  await button('中').click();
+  await expect(composer).toHaveValue('我的紫藤问题');
+  await expect(page.locator('.tree-detail h2')).toHaveText('紫藤');
+  await page.unrouteAll({behavior:'wait'});
+}
 try {
   for (const viewport of [{width:1440,height:1000},{width:390,height:844}]) {
     const context = await browser.newContext({ baseURL: process.env.TEST_BASE_URL || 'http://127.0.0.1:8124', viewport, reducedMotion: 'reduce' });
@@ -23,6 +61,8 @@ try {
     const sent = [];
     page.on('pageerror', e => errors.push(e.message));
     page.on('request', r => { if (r.method() === 'POST' && r.url().endsWith('/messages')) sent.push(r.postDataJSON()); });
+    await checkLegacyTreeQuestions(page);
+    expect(sent).toHaveLength(0);
     await page.goto('/');
     await expect(page.locator('.story-reading h1')).toHaveText('清奇古怪');
     await expect(page.locator('.showcase-story')).toContainText('司徒庙');
@@ -127,7 +167,7 @@ try {
     await expect(page.locator('.user-bubble').last()).toHaveText(focusedEn);
     await expect(composer).toBeEnabled();
     expect(sent.at(-1)).toMatchObject({lang:'en',text:focusedEn});
-    checks.push({width:viewport.width,languagePersistence:true,catalogAndHooks:true,staticBilingualSources:true,translationReviewLabel:true,followupClick:true,sixClicksNoRepeatedSuggestions:true,noOverflow:true,localizedTreeDrafts:true,manualDraftPreserved:true,historicalItemFocus:true,consistentTypography:true});
+    checks.push({width:viewport.width,languagePersistence:true,catalogAndHooks:true,staticBilingualSources:true,translationReviewLabel:true,followupClick:true,sixClicksNoRepeatedSuggestions:true,noOverflow:true,localizedTreeDrafts:true,legacyTreeDrafts:true,manualDraftPreserved:true,historicalItemFocus:true,consistentTypography:true});
     await context.close();
   }
   expect(errors).toEqual([]);

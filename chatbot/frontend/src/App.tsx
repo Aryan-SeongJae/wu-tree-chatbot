@@ -39,7 +39,7 @@ import type {
   TreeQuestion,
 } from "./types";
 
-type Draft = string | TreeQuestion;
+type Draft = string | TreeQuestion | Card;
 type EntryDetail = { card: CatalogCard; sources: Source[] };
 type Catalog = { entries: CatalogCard[]; species: string[] };
 type OpenEntry = {
@@ -62,6 +62,30 @@ const cardTitle = (card: Card) =>
   card.title;
 const cardLocation = (card: Card) =>
   focusedItem(card)?.location || card.location;
+
+function draftInLanguage(draft: Draft, lang: Language, catalog: CatalogCard[]) {
+  if (typeof draft === "string") return draft;
+  if ("zh" in draft) return draft[lang];
+  // Older APIs supplied localized tree items without prepared questions.
+  const card =
+    (draft.lang ?? "zh") === lang
+      ? draft
+      : catalog.find((entry) => entry.entry_no === draft.entry_no);
+  if (!card) return "";
+  const items =
+    draft.focus_item_no === undefined
+      ? card.items
+      : card.items.filter((item) => item.item_no === draft.focus_item_no);
+  if (!items.length) return "";
+  const subjects = items.map(({ location, species }) =>
+    lang === "en"
+      ? `the ${species.join(" and ")} at ${location}`
+      : `${location}的${species.join("、")}`,
+  );
+  return lang === "en"
+    ? `Tell me about ${subjects.join(" and ")}.`
+    : `介绍一下${subjects.join("和")}。`;
+}
 
 function App() {
   const [lang, setLang] = useState<Language>(preferredLanguage);
@@ -94,7 +118,6 @@ function App() {
     [draft, setDraft] = useState<Draft>(""),
     [busy, setBusy] = useState(false),
     [stage, setStage] = useState("");
-  const draftText = typeof draft === "string" ? draft : draft[lang];
   const [catalogData, setCatalogData] = useState<
     (Catalog & { lang: Language }) | null
   >(null);
@@ -103,6 +126,7 @@ function App() {
     [district, setDistrict] = useState(""),
     [species, setSpecies] = useState("");
   const catalog = catalogData?.lang === lang ? catalogData.entries : [];
+  const draftText = draftInLanguage(draft, lang, catalog);
   const speciesOptions = catalogData?.lang === lang ? catalogData.species : [];
   const [streaming, setStreaming] = useState(false),
     [canStop, setCanStop] = useState(false),
@@ -395,7 +419,7 @@ function App() {
     textarea.current?.focus();
   };
   const send = async (input: Draft = draft) => {
-    const question = (typeof input === "string" ? input : input[lang]).trim();
+    const question = draftInLanguage(input, lang, catalog).trim();
     if (!question || busyRef.current) return;
     if (entry?.view === "story")
       selectResult(
@@ -568,6 +592,14 @@ function App() {
     showEvidence();
     setCatalogOpen(false);
   };
+  const askAboutTree = (card: CatalogCard) => {
+    const question =
+      card.focus_item_no !== undefined && card.items.length > 1
+        ? card.item_questions?.[card.focus_item_no]
+        : card.ask_question;
+    setDraft(question ?? card);
+    textarea.current?.focus();
+  };
   const readTree = (card: CatalogCard, item: number) => {
     setEntry({ no: card.entry_no, item, view: "story" });
     setSelected(null);
@@ -650,10 +682,8 @@ function App() {
                   saved.images.some((s) => s.image_id === im.image_id),
                 )
               : saved.images,
-            ask_question:
-              (item === undefined
-                ? undefined
-                : target?.item_questions?.[item]) ?? target?.ask_question,
+            ask_question: target?.ask_question,
+            item_questions: target?.item_questions,
           };
         })
       : currentEntry
@@ -666,9 +696,6 @@ function App() {
                   images: currentEntry.card.images.filter(
                     (im) => im.item_no === entry.item,
                   ),
-                  ask_question:
-                    currentEntry.card.item_questions[entry.item] ??
-                    currentEntry.card.ask_question,
                 },
           ]
         : [];
@@ -897,12 +924,8 @@ function App() {
                   )}
                   <button
                     className="ask-tree"
-                    disabled={busy || !card.ask_question}
-                    onClick={() => {
-                      if (!card.ask_question) return;
-                      setDraft(card.ask_question);
-                      textarea.current?.focus();
-                    }}
+                    disabled={busy}
+                    onClick={() => askAboutTree(card)}
                   >
                     {t("问问这棵树")} <ArrowRight size={14} />
                   </button>
@@ -1161,12 +1184,8 @@ function App() {
                   <div className="reading-actions">
                     <button
                       className="text-button"
-                      disabled={busy || !readingCard.ask_question}
-                      onClick={() => {
-                        if (readingCard.ask_question)
-                          setDraft(readingCard.ask_question);
-                        textarea.current?.focus();
-                      }}
+                      disabled={busy}
+                      onClick={() => askAboutTree(readingCard)}
                     >
                       {t("问问这棵树")} <ArrowRight size={15} />
                     </button>

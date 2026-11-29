@@ -10,7 +10,7 @@ cleanup() {
   wait 2>/dev/null || true
 }
 trap cleanup EXIT INT TERM
-.venv/bin/python -m uvicorn app.main:create_app --factory --app-dir backend --host 127.0.0.1 --port 8000 --no-access-log --no-proxy-headers &
+.venv/bin/python -m uvicorn app.main:create_app --factory --app-dir backend --reload --reload-dir backend/app --host 127.0.0.1 --port 8000 --no-access-log --no-proxy-headers &
 api_pid=$!
 (cd frontend && exec node node_modules/vite/bin/vite.js) &
 web_pid=$!
