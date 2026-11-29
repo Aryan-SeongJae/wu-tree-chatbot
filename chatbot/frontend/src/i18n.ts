@@ -122,6 +122,10 @@ const english: Record<string, string> = {
   "核对古树身份、年代与传说": "Checking tree identities, dates and legends",
   查看中文原文: "View Chinese original",
   继续探索: "Explore further",
+  随机探索一棵树: "Discover a random tree",
+  或者: "or",
+  "105 棵古树，跨越千年": "105 ancient trees spanning a millennium",
+  探索精选古树: "Featured ancient trees",
 };
 
 export function translate(lang: Language, text: string): string {

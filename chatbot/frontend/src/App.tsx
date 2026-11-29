@@ -495,6 +495,11 @@ function App() {
       error(e);
     }
   };
+  const openRandomTree = () => {
+    if (catalog.length === 0) return;
+    const randomIndex = Math.floor(Math.random() * catalog.length);
+    void openEntry(catalog[randomIndex]);
+  };
   const rate = async (message: Message, rating: string) => {
     try {
       await api(`/messages/${message.id}/feedback`, {
@@ -761,7 +766,8 @@ function App() {
           {!messages.length ? (
             <section className="welcome">
               <div className="eyebrow">
-                <span /> STORIES ROOTED IN WUZHONG
+                <span />
+                {lang === "en" ? "STORIES ROOTED IN WUZHONG" : "树 碑 立 传"}
               </div>
               <h1>
                 {t("一棵树，")}
@@ -773,6 +779,18 @@ function App() {
                 <br className="mobile-only" />
                 {t("循着书中记载，听见古树的回声。")}
               </p>
+              {heroCards.length > 0 && (
+                <p
+                  className="intro"
+                  style={{
+                    marginTop: "20px",
+                    fontSize: "13px",
+                    opacity: 0.75,
+                  }}
+                >
+                  {t("105 棵古树，跨越千年")}
+                </p>
+              )}
               <div className="hero-cards">
                 {heroCards.map((card, i) => (
                   <button
@@ -816,6 +834,29 @@ function App() {
                   </button>
                 ))}
               </div>
+              {catalog.length > 0 && (
+                <div
+                  style={{
+                    marginTop: "24px",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "12px",
+                    justifyContent: "center",
+                    fontSize: "13px",
+                    color: "var(--muted-sage)",
+                  }}
+                >
+                  <span>{t("或者")}</span>
+                  <button
+                    onClick={openRandomTree}
+                    className="text-button"
+                    style={{ padding: "8px 12px" }}
+                  >
+                    <Trees size={16} />
+                    {t("随机探索一棵树")}
+                  </button>
+                </div>
+              )}
             </section>
           ) : (
             <div className="messages" aria-live="polite">
